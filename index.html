@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF to Audio Converter</title>
+
+    <style>
+        body {
+            background: linear-gradient(to right, #141E30, #243B55);
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 50px;
+        }
+
+        input[type="file"], select {
+            margin: 20px;
+            padding: 10px;
+            border-radius: 5px;
+            background: white;
+            color: #243B55;
+        }
+
+        button {
+            background: #ff6f61;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #ff3d34;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>📄 PDF to Audio Converter 🔊</h1>
+
+    <input type="file" id="pdfInput" accept=".pdf"><br>
+
+    <label>Select Language:</label>
+
+    <select id="language">
+        <option value="en-US">English (US)</option>
+        <option value="en-GB">English (UK)</option>
+        <option value="hi-IN">Hindi</option>
+        <option value="es-ES">Spanish</option>
+        <option value="fr-FR">French</option>
+        <option value="de-DE">German</option>
+    </select>
+
+    <br><br>
+
+    <button onclick="convertToAudio()">Convert to Audio</button>
+
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+
+    <script>
+
+        // Worker setup
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
+
+        function convertToAudio() {
+
+            const file = document.getElementById("pdfInput").files[0];
+            const language = document.getElementById("language").value;
+
+            if (!file) {
+                alert("Please select a PDF file.");
+                return;
+            }
+
+            const reader = new FileReader();
+
+            reader.onload = function () {
+
+                const typedarray = new Uint8Array(this.result);
+
+                pdfjsLib.getDocument({ data: typedarray }).promise
+
+                .then(async function(pdf) {
+
+                    let fullText = "";
+
+                    for (let i = 1; i <= pdf.numPages; i++) {
+
+                        const page = await pdf.getPage(i);
+
+                        const textContent = await page.getTextContent();
+
+                        fullText += textContent.items
+                            .map(item => item.str)
+                            .join(" ");
+
+                        fullText += " ";
+                    }
+
+                    if(fullText.trim() === ""){
+                        alert("No readable text found in PDF.");
+                        return;
+                    }
+
+                    speechSynthesis.cancel();
+
+                    const utterance = new SpeechSynthesisUtterance(fullText);
+
+                    utterance.lang = language;
+
+                    utterance.rate = 1;
+
+                    utterance.pitch = 1;
+
+                    speechSynthesis.speak(utterance);
+
+                })
+
+                .catch(function(error){
+
+                    console.error(error);
+
+                    alert("Error reading PDF.\n\n" + error.message);
+
+                });
+
+            };
+
+            reader.readAsArrayBuffer(file);
+
+        }
+
+    </script>
+
+</body>
+</html>
